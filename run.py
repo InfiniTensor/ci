@@ -246,9 +246,9 @@ def build_docker_args(
     ngpus = resources.get("ngpus")
     gpu_style = resources.get("gpu_style", GPU_STYLE_NVIDIA)
 
-    if platform == "ascend" and gpu_style == GPU_STYLE_NONE and not gpu_id:
+    if platform in {"ascend", "hygon"} and gpu_style == GPU_STYLE_NONE and not gpu_id:
         raise ValueError(
-            "Ascend jobs with `gpu_ids=auto` require a resolved device lease."
+            f"{platform.capitalize()} jobs with `gpu_ids=auto` require a resolved device lease."
         )
 
     if gpu_style == GPU_STYLE_NVIDIA:

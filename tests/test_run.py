@@ -286,6 +286,14 @@ def test_docker_args_cambricon_mlu_visible_devices():
     assert "MLU_VISIBLE_DEVICES=0" in args
 
 
+def test_hygon_uses_leased_device_only():
+    args = _make_platform_args("hygon", gpu_id="3")
+    assert "HIP_VISIBLE_DEVICES=3" in args
+    assert "--gpus" not in args
+    with pytest.raises(ValueError, match="resolved device lease"):
+        _make_platform_args("hygon", gpu_id=None)
+
+
 def test_docker_args_ascend_visible_devices():
     args = _make_platform_args("ascend", job_suffix="npu")
     assert "ASCEND_VISIBLE_DEVICES=0" in args
