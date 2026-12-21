@@ -14,4 +14,6 @@ RUN python3 -m pip install --no-cache-dir \
         'scikit-build-core>=1.1.1' pybind11 libclang packaging pyyaml jinja2 \
         pytest pytest-cov pytest-xdist ruff==0.15.22
 
+# InfiniOps links against DTK's CUDA compatibility runtime.
+ENV LD_LIBRARY_PATH=/opt/dtk/cuda/cuda/lib64:${LD_LIBRARY_PATH}
 WORKDIR /workspace
