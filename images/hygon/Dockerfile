@@ -1,9 +1,8 @@
 ARG BASE_IMAGE
 FROM ${BASE_IMAGE}
 
-RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        build-essential ca-certificates cmake git ninja-build \
-    && rm -rf /var/lib/apt/lists/*
+# The DTK PyTorch base includes the native build tools.
+RUN git --version && cmake --version && ninja --version && g++ --version
 
 # Keep the DTK build of PyTorch when installing InfiniOps development dependencies.
 ARG PIP_INDEX_URL
