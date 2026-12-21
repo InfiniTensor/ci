@@ -323,7 +323,7 @@ def main():
         default="all",
         help=(
             "Platform to build: nvidia, iluvatar, metax, moore, cambricon, "
-            "ascend, or all (default: all)"
+            "ascend, hygon, or all (default: all)"
         ),
     )
     parser.add_argument(

@@ -29,6 +29,7 @@ PLATFORM_DEVICE_ENV = {
     "metax": "CUDA_VISIBLE_DEVICES",
     "moore": "MTHREADS_VISIBLE_DEVICES",
     "cambricon": "MLU_VISIBLE_DEVICES",
+    "hygon": "HIP_VISIBLE_DEVICES",
     "ascend": "ASCEND_VISIBLE_DEVICES",
 }
 
@@ -304,6 +305,7 @@ class ResourcePool:
         "metax": "mx-smi",
         "moore": "mthreads-gmi",
         "cambricon": "cnmon",
+        "hygon": "hy-smi",
         "ascend": "npu-smi",
     }
 
@@ -332,6 +334,9 @@ class ResourcePool:
 
         if self._platform == "cambricon":
             return self._detect_gpus_cambricon()
+
+        if self._platform == "hygon":
+            return self._detect_gpus_hygon()
 
         if self._platform == "iluvatar":
             return self._detect_gpus_iluvatar()
@@ -605,6 +610,35 @@ class ResourcePool:
                 continue
 
         return sorted(gpus, key=operator.attrgetter("index"))
+
+    def _detect_gpus_hygon(self) -> list[GpuInfo]:
+        """Read physical HCU indices and MiB counters from hy-smi."""
+        try:
+            result = subprocess.run(
+                [self.GPU_QUERY_TOOLS["hygon"], "--showmeminfo", "vram", "--showuse", "--json"],
+                capture_output=True, text=True, timeout=10, check=True,
+            )
+            cards = json.loads(result.stdout)
+        except (OSError, subprocess.SubprocessError, ValueError):
+            return []
+
+        if not isinstance(cards, dict):
+            return []
+
+        gpus = []
+        for name, info in cards.items():
+            match = re.fullmatch(r"card([0-9]+)", name)
+            if not match or not isinstance(info, dict):
+                continue
+            try:
+                used = float(info["vram Total Used Memory (MiB)"])
+                total = float(info["vram Total Memory (MiB)"])
+                util = float(info["HCU use (%)"])
+            except (KeyError, TypeError, ValueError, OverflowError):
+                continue
+            if total > 0 and 0 <= used <= total and 0 <= util <= 100:
+                gpus.append(GpuInfo(int(match[1]), used, total, util))
+        return gpus
 
     def _detect_gpus_cambricon(self) -> list[GpuInfo]:
         """Parse cnmon output for Cambricon MLU cards.
